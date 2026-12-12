@@ -247,11 +247,11 @@ class Translator implements TranslatorInterface
             }
             $position++;
             if ($char === '(') {
-                $condition .= '(' . static::parenthesizeTernaries($expression, $position);
-                if ($position >= $length || $expression[$position] !== ')') {
+                $group = static::parenthesizeTernaries($expression, $position);
+                if ($position >= $length || $expression[$position] !== ')' || trim($group) === '') {
                     throw new InvalidArgumentException('Invalid plural form expression');
                 }
-                $condition .= ')';
+                $condition .= "($group)";
                 $position++;
             } elseif ($char === '?') {
                 $then = static::parenthesizeTernaries($expression, $position);
@@ -260,6 +260,10 @@ class Translator implements TranslatorInterface
                 }
                 $position++;
                 $else = static::parenthesizeTernaries($expression, $position);
+                if (trim($condition) === '' || trim($then) === '' || trim($else) === '') {
+                    // a ternary IF needs a condition and both branches
+                    throw new InvalidArgumentException('Invalid plural form expression');
+                }
 
                 return "$condition?($then):($else)";
             } else {
